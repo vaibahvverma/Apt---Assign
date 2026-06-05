@@ -13,4 +13,50 @@ const pool = new Pool({
   port: parseInt(process.env.DB_PORT || '5432', 10),
 });
 
+export async function initDb() {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Create table
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS orders (
+        id SERIAL PRIMARY KEY,
+        customer_name VARCHAR(100) NOT NULL,
+        product_name VARCHAR(100) NOT NULL,
+        status VARCHAR(20) NOT NULL CHECK (status IN ('pending', 'shipped', 'delivered')),
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    // Helper to auto-update updated_at field
+    await client.query(`
+      CREATE OR REPLACE FUNCTION update_updated_at_column()
+      RETURNS TRIGGER AS $$
+      BEGIN
+        NEW.updated_at = CURRENT_TIMESTAMP;
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+    `);
+
+    await client.query(`
+      DROP TRIGGER IF EXISTS update_orders_updated_at ON orders;
+      CREATE TRIGGER update_orders_updated_at
+      BEFORE UPDATE ON orders
+      FOR EACH ROW
+      EXECUTE FUNCTION update_updated_at_column();
+    `);
+
+    await client.query('COMMIT');
+    console.log('Database initialized successfully.');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error initializing database schema:', error);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export default pool;
