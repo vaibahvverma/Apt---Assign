@@ -1,0 +1,17 @@
+{
+  "name": "realtime-db-orders",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Real-time propagation of database events to connected clients",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "client": "node client.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "pg": "^8.11.5",
+    "ws": "^8.17.0"
+  }
+}
