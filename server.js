@@ -1,9 +1,11 @@
 import express from 'express';
 import http from 'http';
+import { WebSocketServer, WebSocket } from 'ws';
 import pool, { initDb } from './db.js';
 
 const app = express();
 const server = http.createServer(app);
+const wss = new WebSocketServer({ server });
 
 app.use(express.json());
 app.use(express.static('public'));
@@ -67,11 +69,53 @@ app.delete('/api/orders/:id', async (req, res) => {
   }
 });
 
+// Broadcast changes to all WebSocket clients
+function broadcast(payload) {
+  wss.clients.forEach((client) => {
+    if (client.readyState === WebSocket.OPEN) {
+      client.send(payload);
+    }
+  });
+}
+
+// PostgreSQL Notification Listener
+async function startPgListener() {
+  let client;
+  try {
+    client = await pool.connect();
+    
+    client.on('error', (err) => {
+      console.error('Database connection error in listener:', err);
+      client.release();
+      setTimeout(startPgListener, 5000);
+    });
+
+    client.on('notification', (msg) => {
+      if (msg.channel === 'order_changes') {
+        broadcast(msg.payload);
+      }
+    });
+
+    await client.query('LISTEN order_changes');
+    console.log('Successfully listening to PostgreSQL order_changes channel.');
+  } catch (error) {
+    console.error('Failed to connect PG listener client, retrying...', error);
+    if (client) client.release();
+    setTimeout(startPgListener, 5000);
+  }
+}
+
+// Startup
 const PORT = process.env.PORT || 3000;
 
 async function bootstrap() {
   try {
     await initDb();
+    
+    // Start listening to PG triggers
+    await startPgListener();
+
+    // Start HTTP/WS Server
     server.listen(PORT, () => {
       console.log(`Server is running on http://localhost:${PORT}`);
     });
