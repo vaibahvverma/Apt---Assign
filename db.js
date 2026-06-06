@@ -48,8 +48,34 @@ export async function initDb() {
       EXECUTE FUNCTION update_updated_at_column();
     `);
 
+    // Trigger function to notify clients on order changes
+    await client.query(`
+      CREATE OR REPLACE FUNCTION notify_order_changes()
+      RETURNS TRIGGER AS $$
+      DECLARE
+        payload TEXT;
+      BEGIN
+        payload := json_build_object(
+          'operation', TG_OP,
+          'data', CASE WHEN TG_OP = 'DELETE' THEN row_to_json(OLD) ELSE row_to_json(NEW) END
+        )::text;
+        
+        PERFORM pg_notify('order_changes', payload);
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+    `);
+
+    await client.query(`
+      DROP TRIGGER IF EXISTS order_changes_trigger ON orders;
+      CREATE TRIGGER order_changes_trigger
+      AFTER INSERT OR UPDATE OR DELETE ON orders
+      FOR EACH ROW
+      EXECUTE FUNCTION notify_order_changes();
+    `);
+
     await client.query('COMMIT');
-    console.log('Database initialized successfully.');
+    console.log('Database initialized successfully with triggers.');
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error initializing database schema:', error);
