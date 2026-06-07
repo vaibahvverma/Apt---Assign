@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real-Time Orders Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="header-title-wrapper">
+        <h1>Orders Board</h1>
+        <span class="subtitle">Real-time PostgreSQL Event Propagation</span>
+      </div>
+      <div id="connection-status" class="status-badge disconnected">
+        <span class="status-dot"></span>
+        <span class="status-text">Connecting...</span>
+      </div>
+    </header>
+
+    <main class="dashboard-grid">
+      <!-- Create Order Section -->
+      <section class="card control-panel">
+        <h2>Place New Order</h2>
+        <form id="order-form">
+          <div class="form-group">
+            <label for="customer_name">Customer Name</label>
+            <input type="text" id="customer_name" required placeholder="e.g. Sarah Connor">
+          </div>
+          <div class="form-group">
+            <label for="product_name">Product Name</label>
+            <input type="text" id="product_name" required placeholder="e.g. Cyberdyne Processor">
+          </div>
+          <div class="form-group">
+            <label for="status">Initial Status</label>
+            <select id="status" required>
+              <option value="pending">Pending</option>
+              <option value="shipped">Shipped</option>
+              <option value="delivered">Delivered</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Submit Order</button>
+        </form>
+      </section>
+
+      <!-- Live Order Feed Section -->
+      <section class="card feed-panel">
+        <div class="panel-header">
+          <h2>Active Orders</h2>
+          <div id="live-indicator" class="live-pulse">
+            <span class="pulse-ring"></span>
+            LIVE FEED
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table class="orders-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Customer</th>
+                <th>Product</th>
+                <th>Status</th>
+                <th>Last Updated</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="orders-list">
+              <!-- Orders will be injected here dynamically -->
+            </tbody>
+          </table>
+          <div id="empty-state" class="empty-state hidden">
+            <div class="empty-icon">📦</div>
+            <p>No orders in the database. Create one above to see triggers in action!</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
